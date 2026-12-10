@@ -346,8 +346,24 @@ fun ActiveLyricsLineContent(
     val secondaryStyle = prep.secondaryStyle
     val showSyllableRomanization = prep.showSyllableRomanization
     val rubySegments: List<RubySegment> =
-        remember(displayText, secondaryText, mainWords, secondaryWords, rubyAnnotationsEnabled, furiganaEnabled, mainLineOnly, isWordAnimationEnabled, romanizeAsMainSetting) {
-            if (!mainLineOnly && !isWordAnimationEnabled && rubyAnnotationsEnabled && !romanizeAsMainSetting && !secondaryText.isNullOrBlank()) {
+        remember(
+            displayText,
+            secondaryText,
+            mainWords,
+            secondaryWords,
+            rubyAnnotationsEnabled,
+            furiganaEnabled,
+            mainLineOnly,
+            isWordAnimationEnabled,
+            romanizeAsMainSetting,
+        ) {
+            val canShowRuby =
+                !mainLineOnly &&
+                    !isWordAnimationEnabled &&
+                    rubyAnnotationsEnabled &&
+                    !romanizeAsMainSetting &&
+                    !secondaryText.isNullOrBlank()
+            if (canShowRuby) {
                 RubyLyricsAnnotator.buildRubySegments(
                     text = displayText,
                     romanizedText = secondaryText,
@@ -1141,8 +1157,22 @@ internal fun InlineLyricsLine(
             val rubyAnnotationsEnabled = Settings.shared.lyricsRubyAnnotationsEnabled
             val furiganaEnabled = Settings.shared.lyricsFuriganaEnabled
             val rubySegments =
-                remember(mainText, roman, origWords, entry.romanizedWords, rubyAnnotationsEnabled, furiganaEnabled, isWordAnimEnabled, romanizeAsMainSetting) {
-                    if (!isWordAnimEnabled && rubyAnnotationsEnabled && !romanizeAsMainSetting && !roman.isNullOrBlank()) {
+                remember(
+                    mainText,
+                    roman,
+                    origWords,
+                    entry.romanizedWords,
+                    rubyAnnotationsEnabled,
+                    furiganaEnabled,
+                    isWordAnimEnabled,
+                    romanizeAsMainSetting,
+                ) {
+                    val canShowRuby =
+                        !isWordAnimEnabled &&
+                            rubyAnnotationsEnabled &&
+                            !romanizeAsMainSetting &&
+                            !roman.isNullOrBlank()
+                    if (canShowRuby) {
                         RubyLyricsAnnotator.buildRubySegments(
                             text = mainText,
                             romanizedText = roman,
@@ -1182,11 +1212,12 @@ internal fun InlineLyricsLine(
                             prewarmMasks = isActive || signedDistance in -1..1,
                         )
                     } else if (showInlineRuby) {
+                        val resolvedColor = lineColor.invoke()
                         RubyLyricsText(
                             segments = rubySegments,
                             style = mainStyle,
-                            color = lineColor,
-                            rubyColor = lineColor.copy(alpha = 0.8f),
+                            color = resolvedColor,
+                            rubyColor = resolvedColor.copy(alpha = 0.8f),
                             textAlign = visualAlignment,
                             modifier = Modifier.fillMaxWidth(),
                         )

@@ -1261,7 +1261,12 @@ fun LyricsView(
                                             romanizationActive,
                                             romanizeAsMain,
                                         ) {
-                                            if (rubyAnnotationsEnabled && romanizationActive && !romanizeAsMain && !entry.romanizedText.isNullOrBlank()) {
+                                            val canShowRuby =
+                                                rubyAnnotationsEnabled &&
+                                                    romanizationActive &&
+                                                    !romanizeAsMain &&
+                                                    !entry.romanizedText.isNullOrBlank()
+                                            if (canShowRuby) {
                                                 RubyLyricsAnnotator.buildRubySegments(
                                                     text = displayText,
                                                     romanizedText = entry.romanizedText,

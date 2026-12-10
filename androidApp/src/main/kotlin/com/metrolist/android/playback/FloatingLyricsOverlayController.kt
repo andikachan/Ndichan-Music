@@ -13,7 +13,6 @@ import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
-import android.provider.Settings as AndroidSettings
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -21,6 +20,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
+import android.view.WindowManager.LayoutParams
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.compose.runtime.snapshotFlow
@@ -44,6 +44,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import android.provider.Settings as AndroidSettings
 
 internal object FloatingLyricsOverlayController {
     private var monitorJob: Job? = null
@@ -243,7 +244,12 @@ internal object FloatingLyricsOverlayController {
                     text = "×"
                     setTextColor(Color.argb(210, 255, 255, 255))
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-                    setPadding((12 * density).roundToInt(), (2 * density).roundToInt(), (4 * density).roundToInt(), (2 * density).roundToInt())
+                    setPadding(
+                        (12 * density).roundToInt(),
+                        (2 * density).roundToInt(),
+                        (4 * density).roundToInt(),
+                        (2 * density).roundToInt(),
+                    )
                     setOnClickListener {
                         Settings.shared.androidFloatingLyricsEnabled = false
                     }
@@ -269,11 +275,11 @@ internal object FloatingLyricsOverlayController {
                     WindowManager.LayoutParams.TYPE_PHONE
                 }
             val params =
-                WindowManager.LayoutParams(
+                LayoutParams(
                     maxWidth,
-                    WindowManager.LayoutParams.WRAP_CONTENT,
+                    LayoutParams.WRAP_CONTENT,
                     windowType,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                     PixelFormat.TRANSLUCENT,
                 ).apply {
                     gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
@@ -318,7 +324,9 @@ internal object FloatingLyricsOverlayController {
                         true
                     }
 
-                    else -> false
+                    else -> {
+                        false
+                    }
                 }
             }
 

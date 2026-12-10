@@ -314,7 +314,12 @@ object RubyLyricsAnnotator {
                     val suffix = if (word.hasTrailingSpace) " " else ""
                     val rom = romWords[index].text.trim()
                     val base = word.text + suffix
-                    val ruby = rom.takeIf { it.isNotBlank() && !isPunctuationOnly(word.text) && !it.equals(word.text.trim(), ignoreCase = true) }
+                    val ruby =
+                        rom.takeIf {
+                            it.isNotBlank() &&
+                                !isPunctuationOnly(word.text) &&
+                                !it.equals(word.text.trim(), ignoreCase = true)
+                        }
                     RubySegment(base = base, ruby = ruby)
                 },
             )
