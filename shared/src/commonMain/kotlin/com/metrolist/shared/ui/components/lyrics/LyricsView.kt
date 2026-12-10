@@ -111,6 +111,7 @@ import androidx.compose.ui.unit.sp
 import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.api.lyrics.LyricsUtils.lyricsPositionForOffset
 import com.metrolist.shared.api.lyrics.LyricsUtils.lyricsSeekPositionForOffset
+import com.metrolist.shared.api.lyrics.romanizer.RubyLyricsAnnotator
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.lyrics_curated_by
@@ -253,7 +254,7 @@ fun LyricsView(
     modifier: Modifier = Modifier,
     isLoading: Boolean = false,
     selectionState: LyricsSelectionState? = null,
-    onShareSelection: ((String) -> Unit)? = null,
+    onShareSelection: ((LyricsSharePayload) -> Unit)? = null,
     textSizeMultiplier: Float = 1.0f,
     textColor: Color = Color.White,
     onLyricsClosed: () -> Unit = {},
@@ -1245,34 +1246,73 @@ fun LyricsView(
                                                 entry.backgroundText?.takeIf(String::isNotBlank)?.let { "($it)" },
                                             ),
                                         )
-                                    Text(
-                                        text = displayText,
-                                        color = textColor,
-                                        modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .then(
-                                                    if (onShareSelection != null && displayText.isNotBlank()) {
-                                                        Modifier
-                                                            .combinedClickable(
-                                                                onClick = { if (isSelectionMode) selection.toggle(index) },
-                                                                onLongClick = { selection.select(index) },
-                                                            ).semantics { selected = index in selectedIndices }
-                                                    } else {
-                                                        Modifier
-                                                    },
-                                                ).background(
-                                                    if (index in selectedIndices) {
-                                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                                                    } else {
-                                                        Color.Transparent
-                                                    },
-                                                ).lyricsTranslationShimmer(
-                                                    translationShimmer.takeIf { index in translationProgress.lines },
-                                                    shimmerColor,
-                                                ),
-                                        textAlign = providerTextAlign,
-                                    )
+                                    val rubyAnnotationsEnabled = Settings.shared.lyricsRubyAnnotationsEnabled
+                                    val furiganaEnabled = Settings.shared.lyricsFuriganaEnabled
+                                    val romanizationActive = Settings.shared.isLyricsRomanizationActive
+                                    val romanizeAsMain = Settings.shared.lyricsRomanizeAsMain
+                                    val rubySegments =
+                                        remember(
+                                            displayText,
+                                            entry.romanizedText,
+                                            entry.words,
+                                            entry.romanizedWords,
+                                            rubyAnnotationsEnabled,
+                                            furiganaEnabled,
+                                            romanizationActive,
+                                            romanizeAsMain,
+                                        ) {
+                                            if (rubyAnnotationsEnabled && romanizationActive && !romanizeAsMain && !entry.romanizedText.isNullOrBlank()) {
+                                                RubyLyricsAnnotator.buildRubySegments(
+                                                    text = displayText,
+                                                    romanizedText = entry.romanizedText,
+                                                    words = entry.words,
+                                                    romanizedWords = entry.romanizedWords,
+                                                    preferJapaneseFurigana = furiganaEnabled,
+                                                )
+                                            } else {
+                                                emptyList()
+                                            }
+                                        }
+                                    val lineModifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .then(
+                                                if (onShareSelection != null && displayText.isNotBlank()) {
+                                                    Modifier
+                                                        .combinedClickable(
+                                                            onClick = { if (isSelectionMode) selection.toggle(index) },
+                                                            onLongClick = { selection.select(index) },
+                                                        ).semantics { selected = index in selectedIndices }
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ).background(
+                                                if (index in selectedIndices) {
+                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                                                } else {
+                                                    Color.Transparent
+                                                },
+                                            ).lyricsTranslationShimmer(
+                                                translationShimmer.takeIf { index in translationProgress.lines },
+                                                shimmerColor,
+                                            )
+                                    if (rubySegments.any { !it.ruby.isNullOrBlank() }) {
+                                        RubyLyricsText(
+                                            segments = rubySegments,
+                                            style = MaterialTheme.typography.bodyLarge.copy(textAlign = providerTextAlign),
+                                            color = textColor,
+                                            rubyColor = secondaryTextColor,
+                                            textAlign = providerTextAlign,
+                                            modifier = lineModifier,
+                                        )
+                                    } else {
+                                        Text(
+                                            text = displayText,
+                                            color = textColor,
+                                            modifier = lineModifier,
+                                            textAlign = providerTextAlign,
+                                        )
+                                    }
                                 }
                                 if (!provider.isNullOrEmpty() || validSongwriters.isNotEmpty()) {
                                     item(key = "provider", contentType = "provider") {
@@ -1704,7 +1744,7 @@ fun LyricsView(
                         TextButton(
                             onClick = {
                                 onShareSelection?.invoke(
-                                    selectedLyricsText(
+                                    selectedLyricsSharePayload(
                                         displayLyrics,
                                         selectedIndices,
                                     ),

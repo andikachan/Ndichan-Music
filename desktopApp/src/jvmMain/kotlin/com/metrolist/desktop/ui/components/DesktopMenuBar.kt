@@ -57,6 +57,7 @@ import com.metrolist.shared.generated.resources.menu_edit
 import com.metrolist.shared.generated.resources.menu_enter_full_screen
 import com.metrolist.shared.generated.resources.menu_exit_full_screen
 import com.metrolist.shared.generated.resources.menu_file
+import com.metrolist.shared.generated.resources.menu_floating_lyrics
 import com.metrolist.shared.generated.resources.menu_forward
 import com.metrolist.shared.generated.resources.menu_fullscreen_player
 import com.metrolist.shared.generated.resources.menu_go_to_current_song
@@ -709,6 +710,11 @@ fun FrameWindowScope.DesktopMenuBar(
                 icon = menuIcon(miniplayerPainter),
                 onClick = { PlayerState.showMiniplayer = !PlayerState.showMiniplayer },
                 shortcut = KeyShortcut(Key.M, meta = true, shift = true),
+            )
+            Item(
+                text = stringResource(Res.string.menu_floating_lyrics),
+                icon = menuIcon(lyricsPainter),
+                onClick = { Settings.shared.desktopFloatingLyricsEnabled = !Settings.shared.desktopFloatingLyricsEnabled },
             )
         }
 

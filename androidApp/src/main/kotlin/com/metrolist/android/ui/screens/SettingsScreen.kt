@@ -88,6 +88,7 @@ import com.metrolist.shared.generated.resources.app_font_reset_description
 import com.metrolist.shared.generated.resources.app_language_system
 import com.metrolist.shared.generated.resources.calculating
 import com.metrolist.shared.generated.resources.device_language
+import com.metrolist.shared.generated.resources.floating_lyrics_permission_required
 import com.metrolist.shared.generated.resources.search_history_removal_failed
 import com.metrolist.shared.generated.resources.settings_storage_summary
 import com.metrolist.shared.generated.resources.settings_updates_available_description
@@ -147,6 +148,16 @@ fun SettingsScreen(
     }
     val scope = rememberCoroutineScope()
     val requireDownloadNotifications = rememberDownloadPermissionGate()
+    val overlayPermissionDeniedMessage = stringResource(Res.string.floating_lyrics_permission_required)
+    val overlayPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            if (Settings.canDrawOverlays(context)) {
+                SharedPreferences.shared.androidFloatingLyricsEnabled = true
+            } else {
+                SharedPreferences.shared.androidFloatingLyricsEnabled = false
+                Toast.makeText(context, overlayPermissionDeniedMessage, Toast.LENGTH_LONG).show()
+            }
+        }
 
     val miniPlayerInset = LocalMiniPlayerBottomInset.current
     val appUpdateState by AppUpdateManager.state.collectAsState()
@@ -580,6 +591,28 @@ fun SettingsScreen(
                                     requireDownloadNotifications { SharedPreferences.shared.autoDownloadSavedCollections = true }
                                 } else {
                                     SharedPreferences.shared.autoDownloadSavedCollections = false
+                                }
+                            }
+
+                            SettingsChangeEffect.FLOATING_LYRICS -> {
+                                if (value == true) {
+                                    if (Settings.canDrawOverlays(context)) {
+                                        SharedPreferences.shared.androidFloatingLyricsEnabled = true
+                                    } else {
+                                        SharedPreferences.shared.androidFloatingLyricsEnabled = false
+                                        try {
+                                            overlayPermissionLauncher.launch(
+                                                Intent(
+                                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                                    Uri.parse("package:${context.packageName}"),
+                                                ),
+                                            )
+                                        } catch (_: ActivityNotFoundException) {
+                                            Toast.makeText(context, overlayPermissionDeniedMessage, Toast.LENGTH_LONG).show()
+                                        }
+                                    }
+                                } else {
+                                    SharedPreferences.shared.androidFloatingLyricsEnabled = false
                                 }
                             }
 

@@ -74,6 +74,7 @@ import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.isDislikedAsState
 import com.metrolist.shared.ui.components.lyrics.LyricsShareDialog
+import com.metrolist.shared.ui.components.lyrics.LyricsSharePayload
 import com.metrolist.shared.ui.player.PlayerArtworkCrossfade
 import com.metrolist.shared.ui.player.PlayerPlatform
 import com.metrolist.shared.viewmodels.LyricsUiState
@@ -344,16 +345,16 @@ class AndroidPlayerPlatform(
     }
 
     @Composable
-    override fun lyricsShareAction(viewModel: PlayerViewModel): ((String) -> Unit)? {
+    override fun lyricsShareAction(viewModel: PlayerViewModel): ((LyricsSharePayload) -> Unit)? {
         val uiState by viewModel.uiState.collectAsState()
         val song = uiState.currentSong ?: return null
         val context = LocalContext.current
-        var selectedText by remember(song.id) { mutableStateOf<String?>(null) }
+        var selectedPayload by remember(song.id) { mutableStateOf<LyricsSharePayload?>(null) }
         val shareTitle = stringResource(Res.string.share_lyrics)
         val storyTitle = stringResource(Res.string.share_song_to_story)
-        PopupContent(selectedText) { text ->
+        PopupContent(selectedPayload) { payload ->
             LyricsShareDialog(
-                text = text,
+                text = payload.plainText,
                 songId = song.id,
                 title = song.title,
                 artist = song.artists.joinToString { it.name },
@@ -361,6 +362,7 @@ class AndroidPlayerPlatform(
                 exportLabel = storyTitle,
                 storyMode = true,
                 isLocal = song.isLocal,
+                payload = payload,
                 onExport = { shareImage(context, it, storyTitle) },
                 onShareText = { content ->
                     context.startActivity(
@@ -373,10 +375,10 @@ class AndroidPlayerPlatform(
                         ),
                     )
                 },
-                onDismiss = { selectedText = null },
+                onDismiss = { selectedPayload = null },
             )
         }
-        return { selectedText = it }
+        return { selectedPayload = it }
     }
 
     @Composable

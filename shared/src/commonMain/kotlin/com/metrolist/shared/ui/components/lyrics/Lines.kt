@@ -66,6 +66,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.api.lyrics.LyricsUtils
+import com.metrolist.shared.api.lyrics.romanizer.RubyLyricsAnnotator
+import com.metrolist.shared.api.lyrics.romanizer.RubySegment
 import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.model.WordTimestamp
 import com.metrolist.shared.settings.Settings
@@ -306,7 +308,10 @@ fun ActiveLyricsLineContent(
     val showOriginalLyrics = Settings.shared.lyricsShowOriginalLyrics
     val animationStyleSetting = Settings.shared.lyricsAnimationStyle
     val showTranslations = Settings.shared.lyricsShowTranslations
-    val syllableRomanizationSetting = Settings.shared.lyricsSyllableRomanizationEnabled
+    val syllableRomanizationSetting =
+        Settings.shared.lyricsSyllableRomanizationEnabled || Settings.shared.lyricsRubyAnnotationsEnabled
+    val rubyAnnotationsEnabled = Settings.shared.lyricsRubyAnnotationsEnabled
+    val furiganaEnabled = Settings.shared.lyricsFuriganaEnabled
     val prep =
         remember(
             entry,
@@ -340,7 +345,22 @@ fun ActiveLyricsLineContent(
     val mainStyle = prep.mainStyle
     val secondaryStyle = prep.secondaryStyle
     val showSyllableRomanization = prep.showSyllableRomanization
-    val displayedSecondary = prep.displayedSecondary
+    val rubySegments: List<RubySegment> =
+        remember(displayText, secondaryText, mainWords, secondaryWords, rubyAnnotationsEnabled, furiganaEnabled, mainLineOnly, isWordAnimationEnabled, romanizeAsMainSetting) {
+            if (!mainLineOnly && !isWordAnimationEnabled && rubyAnnotationsEnabled && !romanizeAsMainSetting && !secondaryText.isNullOrBlank()) {
+                RubyLyricsAnnotator.buildRubySegments(
+                    text = displayText,
+                    romanizedText = secondaryText,
+                    words = mainWords,
+                    romanizedWords = secondaryWords,
+                    preferJapaneseFurigana = furiganaEnabled,
+                )
+            } else {
+                emptyList()
+            }
+        }
+    val hasActiveRuby = remember(rubySegments) { rubySegments.any { !it.ruby.isNullOrBlank() } }
+    val displayedSecondary = if (hasActiveRuby) null else prep.displayedSecondary
     val density = LocalDensity.current
     val reservedHeight =
         remember(prep, density, mainLineOnly) {
@@ -441,6 +461,15 @@ fun ActiveLyricsLineContent(
                 romanizedWords = secondaryWords,
                 romanizedText = secondaryText,
                 showSyllableRomanization = showSyllableRomanization,
+            )
+        } else if (hasActiveRuby) {
+            RubyLyricsText(
+                segments = rubySegments,
+                style = mainStyle,
+                color = color,
+                rubyColor = color.copy(alpha = 0.8f),
+                textAlign = alignment,
+                modifier = Modifier.fillMaxWidth(),
             )
         } else {
             val isJoining = remember(displayText) { isJoiningScript(displayText) }
@@ -1106,8 +1135,26 @@ internal fun InlineLyricsLine(
                     !mainWords.isNullOrEmpty() &&
                     roman != null &&
                     hasTimedRoman &&
-                    Settings.shared.lyricsSyllableRomanizationEnabled &&
+                    (Settings.shared.lyricsSyllableRomanizationEnabled || Settings.shared.lyricsRubyAnnotationsEnabled) &&
                     (!romanizeAsMain || showOriginalLyrics)
+
+            val rubyAnnotationsEnabled = Settings.shared.lyricsRubyAnnotationsEnabled
+            val furiganaEnabled = Settings.shared.lyricsFuriganaEnabled
+            val rubySegments =
+                remember(mainText, roman, origWords, entry.romanizedWords, rubyAnnotationsEnabled, furiganaEnabled, isWordAnimEnabled, romanizeAsMainSetting) {
+                    if (!isWordAnimEnabled && rubyAnnotationsEnabled && !romanizeAsMainSetting && !roman.isNullOrBlank()) {
+                        RubyLyricsAnnotator.buildRubySegments(
+                            text = mainText,
+                            romanizedText = roman,
+                            words = origWords,
+                            romanizedWords = entry.romanizedWords,
+                            preferJapaneseFurigana = furiganaEnabled,
+                        )
+                    } else {
+                        emptyList()
+                    }
+                }
+            val showInlineRuby = remember(rubySegments) { rubySegments.any { !it.ruby.isNullOrBlank() } }
 
             val showRomanBg = !romanizeAsMainSetting && roman != null && romanBgText.isNotBlank()
 
@@ -1133,6 +1180,15 @@ internal fun InlineLyricsLine(
                             romanizedText = if (romanizeAsMain) entry.text.takeIf { showOriginalLyrics } else roman,
                             showSyllableRomanization = isSyllableRomanizationActive,
                             prewarmMasks = isActive || signedDistance in -1..1,
+                        )
+                    } else if (showInlineRuby) {
+                        RubyLyricsText(
+                            segments = rubySegments,
+                            style = mainStyle,
+                            color = lineColor,
+                            rubyColor = lineColor.copy(alpha = 0.8f),
+                            textAlign = visualAlignment,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     } else if (hasJoiningScript) {
                         AnimatedAlphaSafeText(
@@ -1263,7 +1319,7 @@ internal fun InlineLyricsLine(
                 }
             }
             val romanMainContent: @Composable () -> Unit = {
-                if (!isSyllableRomanizationActive) {
+                if (!isSyllableRomanizationActive && !showInlineRuby) {
                     if (romanizeAsMainSetting && roman != null && showOriginalLyrics) {
                         Box(
                             modifier =

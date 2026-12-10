@@ -83,6 +83,7 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.lyrics.LyricsOffsetEditor
 import com.metrolist.shared.ui.components.lyrics.LyricsSelectionState
 import com.metrolist.shared.ui.components.lyrics.LyricsShareDialog
+import com.metrolist.shared.ui.components.lyrics.LyricsSharePayload
 import com.metrolist.shared.ui.components.lyrics.LyricsView
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.CursorContextMenuState
@@ -387,7 +388,7 @@ internal fun DesktopLyricsContent(
             }
         }
     val selection = remember(currentSongId, lyrics) { LyricsSelectionState() }
-    var selectedText by remember(currentSongId) { mutableStateOf<String?>(null) }
+    var selectedPayload by remember(currentSongId) { mutableStateOf<LyricsSharePayload?>(null) }
     val cancelSelection = remember(selection) { { selection.clear() } }
     DisposableEffect(selection.isActive) {
         if (selection.isActive) {
@@ -399,19 +400,20 @@ internal fun DesktopLyricsContent(
     val saveTitle = stringResource(Res.string.lyrics_share_save_image)
     val filename = stringResource(Res.string.lyrics_share_filename)
     val track = PlayerState.currentTrack
-    selectedText?.let { text ->
+    selectedPayload?.let { payload ->
         if (track != null) {
             LyricsShareDialog(
-                text = text,
+                text = payload.plainText,
                 songId = track.id,
                 title = track.title,
                 artist = track.artists.joinToString { it.name },
                 artworkUrl = PlayerState.currentArtworkUrl,
                 isLocal = track.isLocal,
+                payload = payload,
                 exportLabel = saveTitle,
                 onExport = { saveImage(it, saveTitle, filename) },
                 onShareText = AppState::copyToClipboard,
-                onDismiss = { selectedText = null },
+                onDismiss = { selectedPayload = null },
             )
         }
     }
@@ -472,7 +474,7 @@ internal fun DesktopLyricsContent(
             isCasting = castStatus.first,
             isBuffering = castStatus.second,
             selectionState = selection,
-            onShareSelection = { selectedText = it },
+            onShareSelection = { selectedPayload = it },
             textColor = textColor,
         )
     }

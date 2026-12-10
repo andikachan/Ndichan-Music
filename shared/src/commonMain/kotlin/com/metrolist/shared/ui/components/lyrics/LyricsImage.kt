@@ -10,12 +10,44 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.style.TextAlign
 import com.materialkolor.quantize.QuantizerCelebi
 import com.metrolist.shared.model.LyricsEntry
+import com.metrolist.shared.ui.components.lyrics.words.isSameLyricsText
+import com.metrolist.shared.ui.components.lyrics.words.romanizedSyllableText
 import com.metrolist.shared.ui.theme.toHsv
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 internal const val LYRICS_SHARE_LINE_LIMIT = 5
+
+data class LyricsShareLine(
+    val original: String,
+    val romanized: String? = null,
+    val translated: String? = null,
+)
+
+data class LyricsSharePayload(
+    val lines: List<LyricsShareLine>,
+) {
+    val hasRomanized: Boolean get() = lines.any { !it.romanized.isNullOrBlank() }
+    val hasTranslated: Boolean get() = lines.any { !it.translated.isNullOrBlank() }
+    val plainText: String get() = lines.joinToString("\n") { it.original }
+
+    fun formattedText(
+        includeRomanization: Boolean,
+        includeTranslation: Boolean,
+    ): String =
+        lines.joinToString("\n\n".takeIf { includeRomanization || includeTranslation } ?: "\n") { line ->
+            buildList {
+                add(line.original)
+                if (includeRomanization && !line.romanized.isNullOrBlank()) {
+                    add(line.romanized)
+                }
+                if (includeTranslation && !line.translated.isNullOrBlank()) {
+                    add(line.translated)
+                }
+            }.joinToString("\n")
+        }
+}
 
 internal fun toggleLyricsShareLine(
     selected: Set<Int>,
@@ -27,32 +59,116 @@ internal fun toggleLyricsShareLine(
         else -> selected
     }
 
+private fun extractOriginalShareLine(entry: LyricsEntry): String? {
+    val mainText = entry.text.takeIf { !entry.isBackground && it.isNotBlank() }
+    val backgroundText =
+        listOfNotNull(
+            entry.text
+                .takeIf { entry.isBackground && it.isNotBlank() }
+                ?.trim()
+                ?.removeSurrounding("(", ")"),
+            entry.backgroundText
+                ?.takeIf(String::isNotBlank)
+                ?.trim()
+                ?.removeSurrounding("(", ")"),
+            entry.words?.backgroundText(),
+        ).distinctBy(::normalizeBackgroundText)
+            .joinToString(" ")
+            .takeIf(String::isNotBlank)
+    return listOfNotNull(mainText, backgroundText?.let { "($it)" }).joinToString(" ").takeIf(String::isNotBlank)
+}
+
+private fun extractRomanizedShareLine(
+    entry: LyricsEntry,
+    original: String,
+): String? {
+    val romanMain =
+        entry.romanizedWords
+            ?.filter { !it.isBackground }
+            ?.takeIf { it.isNotEmpty() }
+            ?.joinToString("") { romanizedSyllableText(it) }
+            ?.trim()
+            ?.takeIf(String::isNotBlank)
+            ?: entry.romanizedText?.replace('\u00A0', ' ')?.trim()?.takeIf { !entry.isBackground && it.isNotBlank() }
+    val romanBg =
+        listOfNotNull(
+            entry.romanizedText
+                ?.replace('\u00A0', ' ')
+                ?.trim()
+                ?.takeIf { entry.isBackground && it.isNotBlank() }
+                ?.removeSurrounding("(", ")"),
+            entry.romanizedWords
+                ?.filter { it.isBackground }
+                ?.takeIf { it.isNotEmpty() }
+                ?.joinToString("") { romanizedSyllableText(it).replace("(", "").replace(")", "") }
+                ?.trim()
+                ?.takeIf(String::isNotBlank),
+        ).distinctBy(::normalizeBackgroundText)
+            .joinToString(" ")
+            .takeIf(String::isNotBlank)
+    val combined = listOfNotNull(romanMain, romanBg?.let { "($it)" }).joinToString(" ").takeIf(String::isNotBlank) ?: return null
+    return combined.takeUnless { isSameLyricsText(it, original) || isSameLyricsText(it, entry.text) }
+}
+
+private fun extractTranslatedShareLine(
+    entry: LyricsEntry,
+    original: String,
+    romanized: String?,
+): String? {
+    val mainTrans =
+        entry.translatedText
+            ?.replace('\u00A0', ' ')
+            ?.trim()
+            ?.takeIf { !entry.isBackground && it.isNotBlank() }
+    val bgTrans =
+        listOfNotNull(
+            entry.translatedText
+                ?.replace('\u00A0', ' ')
+                ?.trim()
+                ?.takeIf { entry.isBackground && it.isNotBlank() }
+                ?.removeSurrounding("(", ")"),
+            entry.backgroundTranslatedText
+                ?.replace('\u00A0', ' ')
+                ?.trim()
+                ?.takeIf(String::isNotBlank)
+                ?.removeSurrounding("(", ")"),
+        ).distinctBy(::normalizeBackgroundText)
+            .joinToString(" ")
+            .takeIf(String::isNotBlank)
+    val combined = listOfNotNull(mainTrans, bgTrans?.let { "($it)" }).joinToString(" ").takeIf(String::isNotBlank) ?: return null
+    return combined.takeUnless {
+        isSameLyricsText(it, original) ||
+            isSameLyricsText(it, entry.text) ||
+            (romanized != null && isSameLyricsText(it, romanized))
+    }
+}
+
+internal fun selectedLyricsSharePayload(
+    lyrics: List<LyricsEntry>,
+    selected: Set<Int>,
+): LyricsSharePayload {
+    val lines =
+        selected
+            .sorted()
+            .mapNotNull { index ->
+                lyrics.getOrNull(index)?.let { entry ->
+                    val original = extractOriginalShareLine(entry) ?: return@let null
+                    val romanized = extractRomanizedShareLine(entry, original)
+                    val translated = extractTranslatedShareLine(entry, original, romanized)
+                    LyricsShareLine(
+                        original = original,
+                        romanized = romanized,
+                        translated = translated,
+                    )
+                }
+            }
+    return LyricsSharePayload(lines)
+}
+
 internal fun selectedLyricsText(
     lyrics: List<LyricsEntry>,
     selected: Set<Int>,
-): String =
-    selected
-        .sorted()
-        .mapNotNull { index ->
-            lyrics.getOrNull(index)?.let { entry ->
-                val mainText = entry.text.takeIf { !entry.isBackground && it.isNotBlank() }
-                val backgroundText =
-                    listOfNotNull(
-                        entry.text
-                            .takeIf { entry.isBackground && it.isNotBlank() }
-                            ?.trim()
-                            ?.removeSurrounding("(", ")"),
-                        entry.backgroundText
-                            ?.takeIf(String::isNotBlank)
-                            ?.trim()
-                            ?.removeSurrounding("(", ")"),
-                        entry.words?.backgroundText(),
-                    ).distinctBy(::normalizeBackgroundText)
-                        .joinToString(" ")
-                        .takeIf(String::isNotBlank)
-                listOfNotNull(mainText, backgroundText?.let { "($it)" }).joinToString(" ").takeIf(String::isNotBlank)
-            }
-        }.joinToString("\n")
+): String = selectedLyricsSharePayload(lyrics, selected).plainText
 
 internal fun lyricsArtworkPalette(pixels: IntArray): List<Color> =
     QuantizerCelebi

@@ -466,6 +466,7 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
                                     if (value == false) PlayerState.closeVideoViewer()
                                 }
 
+                                SettingsChangeEffect.FLOATING_LYRICS,
                                 SettingsChangeEffect.AUDIO,
                                 SettingsChangeEffect.CONTENT,
                                 SettingsChangeEffect.AUTO_DOWNLOAD_ON_LIKE,

@@ -40,6 +40,7 @@ import com.metrolist.android.onboarding.OnboardingManager
 import com.metrolist.android.onboarding.shouldApplyTvContinuePlaybackDefault
 import com.metrolist.android.playback.AudioCacheManager
 import com.metrolist.android.playback.DownloadService
+import com.metrolist.android.playback.FloatingLyricsOverlayController
 import com.metrolist.android.playback.MusicService
 import com.metrolist.android.playback.PlayerConnection
 import com.metrolist.android.playback.SongDownloadManager
@@ -81,6 +82,7 @@ import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.state.coreModule
 import com.metrolist.shared.utils.isCrashReportingAvailable
+import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.youtube.di.sharedModule
 import com.metrolist.shared.youtube.playback.AndroidContextProvider
 import com.metrolist.shared.youtube.playback.PlaybackEventLevel
@@ -325,6 +327,11 @@ class App :
             applicationScope = get<CoroutineScope>(),
             playerConnection = { get<PlayerConnection>() },
             imageLoader = { get<ImageLoader>() },
+        )
+        FloatingLyricsOverlayController.start(
+            context = this,
+            applicationScope = get<CoroutineScope>(),
+            playerViewModel = { get<PlayerViewModel>() },
         )
 
         get<CoroutineScope>().launch(Dispatchers.Main.immediate) {

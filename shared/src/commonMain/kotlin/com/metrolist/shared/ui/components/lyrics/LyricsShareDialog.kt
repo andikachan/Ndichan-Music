@@ -76,6 +76,8 @@ import com.metrolist.shared.generated.resources.lyrics_share_auto_fit
 import com.metrolist.shared.generated.resources.lyrics_share_color
 import com.metrolist.shared.generated.resources.lyrics_share_content_scale
 import com.metrolist.shared.generated.resources.lyrics_share_failed
+import com.metrolist.shared.generated.resources.lyrics_share_include_romanization
+import com.metrolist.shared.generated.resources.lyrics_share_include_translation
 import com.metrolist.shared.generated.resources.lyrics_share_scroll_options
 import com.metrolist.shared.generated.resources.lyrics_share_square_image
 import com.metrolist.shared.generated.resources.lyrics_share_story_image
@@ -120,16 +122,30 @@ fun LyricsShareDialog(
     exportLabel: String,
     storyMode: Boolean = false,
     isLocal: Boolean = false,
+    payload: LyricsSharePayload = LyricsSharePayload(text.lines().map { LyricsShareLine(original = it) }),
     onExport: suspend (ImageBitmap) -> Boolean,
     onShareText: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var useStoryLayout by remember(songId) { mutableStateOf(storyMode) }
+    var includeTranslation by remember(songId, payload) {
+        mutableStateOf(Settings.shared.lyricsShowTranslations && payload.hasTranslated)
+    }
+    var includeRomanization by remember(songId, payload) {
+        mutableStateOf(Settings.shared.isLyricsRomanizationActive && payload.hasRomanized)
+    }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val shareUrl = ShareUrls.song(songId).takeUnless { isLocal }
-    val shareText = stringResource(Res.string.lyrics_share_text, text, title, artist, shareUrl.orEmpty())
+    val formattedLyrics =
+        remember(payload, includeRomanization, includeTranslation) {
+            payload.formattedText(
+                includeRomanization = includeRomanization,
+                includeTranslation = includeTranslation,
+            )
+        }
+    val shareText = stringResource(Res.string.lyrics_share_text, formattedLyrics, title, artist, shareUrl.orEmpty())
     var style by remember {
         mutableStateOf(
             decodeLyricsImageStyle(
@@ -191,6 +207,9 @@ fun LyricsShareDialog(
     val storySecondaryColor = MaterialTheme.colorScheme.onSurfaceVariant
     var bitmap by remember(
         text,
+        payload,
+        includeRomanization,
+        includeTranslation,
         style,
         artwork,
         useStoryLayout,
@@ -199,6 +218,9 @@ fun LyricsShareDialog(
     ) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(
         text,
+        payload,
+        includeRomanization,
+        includeTranslation,
         title,
         artist,
         appName,
@@ -241,6 +263,9 @@ fun LyricsShareDialog(
                                 storyTextColor = storyTextColor,
                                 storySecondaryColor = storySecondaryColor,
                                 shareUrl = shareUrl,
+                                lines = payload.lines,
+                                includeRomanization = includeRomanization,
+                                includeTranslation = includeTranslation,
                             )
                         }
                     }
@@ -280,7 +305,10 @@ fun LyricsShareDialog(
                         modifier = Modifier.fillMaxSize().padding(end = 16.dp),
                     ) {
                         item {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
                                 ExpressiveFilterChip(
                                     selected = !useStoryLayout,
                                     enabled = !busy,
@@ -293,6 +321,22 @@ fun LyricsShareDialog(
                                     onClick = { useStoryLayout = true },
                                     label = { Text(stringResource(Res.string.lyrics_share_story_image)) },
                                 )
+                                if (payload.hasTranslated) {
+                                    ExpressiveFilterChip(
+                                        selected = includeTranslation,
+                                        enabled = !busy,
+                                        onClick = { includeTranslation = !includeTranslation },
+                                        label = { Text(stringResource(Res.string.lyrics_share_include_translation)) },
+                                    )
+                                }
+                                if (payload.hasRomanized) {
+                                    ExpressiveFilterChip(
+                                        selected = includeRomanization,
+                                        enabled = !busy,
+                                        onClick = { includeRomanization = !includeRomanization },
+                                        label = { Text(stringResource(Res.string.lyrics_share_include_romanization)) },
+                                    )
+                                }
                             }
                         }
                         item {
@@ -457,6 +501,9 @@ fun LyricsShareDialog(
                                                     storyTextColor = storyTextColor,
                                                     storySecondaryColor = storySecondaryColor,
                                                     shareUrl = shareUrl,
+                                                    lines = payload.lines,
+                                                    includeRomanization = includeRomanization,
+                                                    includeTranslation = includeTranslation,
                                                 )
                                             }
                                         }

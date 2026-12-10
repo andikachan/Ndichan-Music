@@ -106,6 +106,9 @@ internal fun renderLyricsImage(
     storyTextColor: Color = style.textColor,
     storySecondaryColor: Color = style.secondaryColor,
     shareUrl: String? = null,
+    lines: List<LyricsShareLine> = emptyList(),
+    includeRomanization: Boolean = false,
+    includeTranslation: Boolean = false,
 ): ImageBitmap {
     val bitmap = ImageBitmap(sizePx, if (story) sizePx * 16 / 9 else sizePx)
     val scale = sizePx / 340f
@@ -132,15 +135,46 @@ internal fun renderLyricsImage(
             textAlign = style.alignment,
         )
 
+    val renderedLines =
+        lines.ifEmpty {
+            lyrics.lines().map { LyricsShareLine(original = it) }
+        }
+
     fun lyricsText(size: Float) =
         buildAnnotatedString {
-            lyrics.lines().forEachIndexed { index, line ->
+            renderedLines.forEachIndexed { index, line ->
                 if (index > 0) {
                     withStyle(ParagraphStyle(lineHeight = (size * 0.5f).sp)) {
                         withStyle(SpanStyle(fontSize = (size * 0.5f).sp)) { append('\u200B') }
                     }
                 }
-                withStyle(ParagraphStyle(lineHeight = (size * 1.2f).sp)) { append(line) }
+                withStyle(ParagraphStyle(lineHeight = (size * 1.2f).sp)) { append(line.original) }
+                if (includeRomanization && !line.romanized.isNullOrBlank()) {
+                    withStyle(ParagraphStyle(lineHeight = (size * 0.96f).sp)) {
+                        withStyle(
+                            SpanStyle(
+                                color = secondaryColor,
+                                fontSize = (size * 0.72f).sp,
+                                fontWeight = FontWeight.Normal,
+                            ),
+                        ) {
+                            append(line.romanized)
+                        }
+                    }
+                }
+                if (includeTranslation && !line.translated.isNullOrBlank()) {
+                    withStyle(ParagraphStyle(lineHeight = (size * 1.0f).sp)) {
+                        withStyle(
+                            SpanStyle(
+                                color = secondaryColor,
+                                fontSize = (size * 0.76f).sp,
+                                fontWeight = FontWeight.Medium,
+                            ),
+                        ) {
+                            append(line.translated)
+                        }
+                    }
+                }
             }
         }
 

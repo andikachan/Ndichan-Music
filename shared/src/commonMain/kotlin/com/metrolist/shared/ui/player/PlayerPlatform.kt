@@ -11,6 +11,7 @@ import com.metrolist.shared.api.artwork.CanvasContentSource
 import com.metrolist.shared.api.artwork.YouTubeCanvasClip
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.ui.components.PlayerMenuAction
+import com.metrolist.shared.ui.components.lyrics.LyricsSharePayload
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.youtube.playback.PlaybackResource
 
@@ -105,7 +106,7 @@ interface PlayerPlatform {
     )
 
     @Composable
-    fun lyricsShareAction(viewModel: PlayerViewModel): ((String) -> Unit)? = null
+    fun lyricsShareAction(viewModel: PlayerViewModel): ((LyricsSharePayload) -> Unit)? = null
 
     @Composable
     fun LyricsMenu(

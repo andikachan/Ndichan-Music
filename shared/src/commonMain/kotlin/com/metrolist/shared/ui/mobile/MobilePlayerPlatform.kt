@@ -46,6 +46,7 @@ import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.SleepTimerDialog
 import com.metrolist.shared.ui.components.TempoPitchControls
 import com.metrolist.shared.ui.components.isDislikedAsState
+import com.metrolist.shared.ui.components.lyrics.LyricsSharePayload
 import com.metrolist.shared.ui.components.rememberModalSheetState
 import com.metrolist.shared.ui.equalizer.EqualizerDialog
 import com.metrolist.shared.ui.equalizer.MetroEqSheet
@@ -75,10 +76,10 @@ internal class MobilePlayerPlatform(
     private val onAddToPlaylist: (List<SongItem>) -> Unit,
     private val listenTogether: ListenTogetherManager,
     private val touchExplorationEnabled: Boolean,
-    private val shareLyrics: @Composable (PlayerViewModel) -> ((String) -> Unit)?,
+    private val shareLyrics: @Composable (PlayerViewModel) -> ((LyricsSharePayload) -> Unit)?,
 ) : PlayerPlatform {
     @Composable
-    override fun lyricsShareAction(viewModel: PlayerViewModel): ((String) -> Unit)? = shareLyrics(viewModel)
+    override fun lyricsShareAction(viewModel: PlayerViewModel): ((LyricsSharePayload) -> Unit)? = shareLyrics(viewModel)
 
     override val supportsPictureInPicture = false
     override val supportsVideoPlayback = true

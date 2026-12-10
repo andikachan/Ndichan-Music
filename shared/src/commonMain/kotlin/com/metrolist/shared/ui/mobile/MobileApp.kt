@@ -222,6 +222,7 @@ import com.metrolist.shared.ui.components.SwipeBackLayout
 import com.metrolist.shared.ui.components.UnavailableSongSnackbar
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isLikedAsState
+import com.metrolist.shared.ui.components.lyrics.LyricsSharePayload
 import com.metrolist.shared.ui.components.lyrics.LyricsTranslationSnackbar
 import com.metrolist.shared.ui.components.rememberBottomSheetState
 import com.metrolist.shared.ui.design.expressive.components.ExpressiveMiniPlayerHeight
@@ -324,7 +325,7 @@ fun MobileApp(
     playbackController: PlaybackController,
     listenTogetherManager: ListenTogetherManager,
     playerServices: PlayerPlatformServices,
-    lyricsShareAction: @Composable (PlayerViewModel) -> ((String) -> Unit)?,
+    lyricsShareAction: @Composable (PlayerViewModel) -> ((LyricsSharePayload) -> Unit)?,
     onExportStatistics: suspend (ImageBitmap) -> Boolean,
     onPickPlaylistCover: suspend () -> ByteArray?,
     onSavePlaylistCover: suspend (PlaylistItem, ByteArray?, Boolean) -> Result<Unit>,

@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.asSkiaBitmap
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.share_song_to_story
 import com.metrolist.shared.ui.components.lyrics.LyricsShareDialog
+import com.metrolist.shared.ui.components.lyrics.LyricsSharePayload
 import com.metrolist.shared.ui.settings.IosNativeFiles
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import kotlinx.cinterop.BetaInteropApi
@@ -38,13 +39,13 @@ import kotlin.coroutines.resumeWithException
 internal fun iosLyricsShareAction(
     viewModel: PlayerViewModel,
     presenter: UIViewController,
-): ((String) -> Unit)? {
+): ((LyricsSharePayload) -> Unit)? {
     val uiState by viewModel.uiState.collectAsState()
     val song = uiState.currentSong ?: return null
-    var selectedText by remember(song.id) { mutableStateOf<String?>(null) }
-    selectedText?.let { text ->
+    var selectedPayload by remember(song.id) { mutableStateOf<LyricsSharePayload?>(null) }
+    selectedPayload?.let { payload ->
         LyricsShareDialog(
-            text = text,
+            text = payload.plainText,
             songId = song.id,
             title = song.title,
             artist = song.artists.joinToString { it.name },
@@ -52,12 +53,13 @@ internal fun iosLyricsShareAction(
             exportLabel = stringResource(Res.string.share_song_to_story),
             storyMode = true,
             isLocal = song.isLocal,
+            payload = payload,
             onExport = { shareLyricsImage(presenter, it) },
             onShareText = { IosNativeFiles.shareText(presenter, it) },
-            onDismiss = { selectedText = null },
+            onDismiss = { selectedPayload = null },
         )
     }
-    return { selectedText = it }
+    return { selectedPayload = it }
 }
 
 internal fun encodeLyricsPng(image: ImageBitmap): ByteArray =

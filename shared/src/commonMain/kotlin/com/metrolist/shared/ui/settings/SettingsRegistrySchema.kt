@@ -77,6 +77,7 @@ enum class SettingsChangeEffect {
     PLAYBACK_PITCH,
     LOGGING,
     VIDEO_PLAYBACK,
+    FLOATING_LYRICS,
 }
 
 enum class SettingsHostChoice {

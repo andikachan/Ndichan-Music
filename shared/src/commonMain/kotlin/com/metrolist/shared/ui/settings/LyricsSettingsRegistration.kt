@@ -226,6 +226,66 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
                 ) { settings.lyricsPlusLighter = it }
             }
         }
+        if (host.platform != SettingsPlatform.IOS) {
+            val floatingEnabled =
+                if (host.platform == SettingsPlatform.DESKTOP) {
+                    settings.desktopFloatingLyricsEnabled
+                } else {
+                    settings.androidFloatingLyricsEnabled
+                }
+            group("floatingLyrics", stringResource(Res.string.floating_lyrics_title)) {
+                if (host.platform == SettingsPlatform.DESKTOP) {
+                    switch(
+                        id = "desktopFloatingLyrics",
+                        title = stringResource(Res.string.floating_lyrics_title),
+                        description = stringResource(Res.string.floating_lyrics_desktop_description),
+                        checked = settings.desktopFloatingLyricsEnabled,
+                    ) {
+                        settings.desktopFloatingLyricsEnabled = it
+                        host.onSettingChanged(SettingsChangeEffect.FLOATING_LYRICS, it)
+                    }
+                    switch(
+                        id = "desktopFloatingLyricsClickThrough",
+                        title = stringResource(Res.string.floating_lyrics_click_through),
+                        description = stringResource(Res.string.floating_lyrics_click_through_description),
+                        checked = settings.desktopFloatingLyricsClickThrough,
+                        enabled = settings.desktopFloatingLyricsEnabled,
+                    ) {
+                        settings.desktopFloatingLyricsClickThrough = it
+                        host.onSettingChanged(SettingsChangeEffect.FLOATING_LYRICS, settings.desktopFloatingLyricsEnabled)
+                    }
+                } else {
+                    switch(
+                        id = "androidFloatingLyrics",
+                        title = stringResource(Res.string.floating_lyrics_title),
+                        description = stringResource(Res.string.floating_lyrics_android_description),
+                        checked = settings.androidFloatingLyricsEnabled,
+                    ) {
+                        host.onSettingChanged(SettingsChangeEffect.FLOATING_LYRICS, it)
+                    }
+                }
+                inlineSlider(
+                    id = "floatingLyricsFontSize",
+                    title = stringResource(Res.string.floating_lyrics_font_size),
+                    valueLabel = settings.floatingLyricsFontSize.roundToInt().toString(),
+                    value = settings.floatingLyricsFontSize,
+                    defaultValue = settings.defaultValue(settings::floatingLyricsFontSize),
+                    range = 14f..36f,
+                    steps = 21,
+                    enabled = floatingEnabled,
+                ) { settings.floatingLyricsFontSize = it.roundToInt().toFloat() }
+                inlineSlider(
+                    id = "floatingLyricsOpacity",
+                    title = stringResource(Res.string.floating_lyrics_opacity),
+                    valueLabel = "${(settings.floatingLyricsOpacity * 100).roundToInt()}%",
+                    value = settings.floatingLyricsOpacity,
+                    defaultValue = settings.defaultValue(settings::floatingLyricsOpacity),
+                    range = 0.2f..1.0f,
+                    steps = 15,
+                    enabled = floatingEnabled,
+                ) { settings.floatingLyricsOpacity = (it * 20).roundToInt() / 20f }
+            }
+        }
         group("lyricsAdvanced", stringResource(Res.string.lyrics_settings_title)) {
             if (SettingsPageId.LYRICS_SOURCES in host.availablePages) {
                 navigation(
@@ -556,6 +616,27 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
                     description = stringResource(Res.string.lyrics_romanization_syllable_description),
                     checked = settings.lyricsSyllableRomanizationEnabled,
                 ) { settings.lyricsSyllableRomanizationEnabled = it }
+                switch(
+                    id = "rubyAnnotations",
+                    title = stringResource(Res.string.lyrics_ruby_annotations_title),
+                    description = stringResource(Res.string.lyrics_ruby_annotations_description),
+                    checked = settings.lyricsRubyAnnotationsEnabled,
+                ) { enabled ->
+                    settings.lyricsRubyAnnotationsEnabled = enabled
+                    if (enabled) settings.lyricsRomanizationEnabled = true
+                }
+                switch(
+                    id = "japaneseFurigana",
+                    title = stringResource(Res.string.lyrics_furigana_title),
+                    description = stringResource(Res.string.lyrics_furigana_description),
+                    checked = settings.lyricsFuriganaEnabled,
+                ) { enabled ->
+                    settings.lyricsFuriganaEnabled = enabled
+                    if (enabled) {
+                        settings.lyricsRomanizationEnabled = true
+                        settings.lyricsRubyAnnotationsEnabled = true
+                    }
+                }
                 switch(
                     id = "cyrillicPerLine",
                     title = stringResource(Res.string.lyrics_romanization_detect_cyrillic_per_line),

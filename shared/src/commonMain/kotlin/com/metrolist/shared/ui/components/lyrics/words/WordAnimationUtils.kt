@@ -50,7 +50,10 @@ import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
+import com.metrolist.shared.api.lyrics.romanizer.RubyLyricsAnnotator
 import com.metrolist.shared.model.WordTimestamp
+import com.metrolist.shared.settings.Settings
+import meow.nyx.glyphmind.containsJapaneseKanji
 import kotlin.math.abs
 import kotlin.math.round
 
@@ -94,6 +97,7 @@ internal fun rememberFormattedMainText(
 ): String {
     val density = LocalDensity.current
     val fontSizePx = remember(lyricStyle) { with(density) { lyricStyle.fontSize.toPx() } }
+    val furiganaEnabled = Settings.shared.lyricsFuriganaEnabled
 
     return remember(
         mainText,
@@ -101,6 +105,7 @@ internal fun rememberFormattedMainText(
         romanizedWords,
         romanizedText,
         showSyllableRomanization,
+        furiganaEnabled,
         lyricStyle,
         textMeasurer,
         widthPx,
@@ -459,6 +464,7 @@ internal fun rememberRomanClusters(
                 color = if (expressiveAccent != Color.Unspecified) expressiveAccent else lyricStyle.color,
             )
         }
+    val furiganaEnabled = Settings.shared.lyricsFuriganaEnabled
     return remember(
         alignedSyllables,
         romanizedWords,
@@ -468,6 +474,7 @@ internal fun rememberRomanClusters(
         textMeasurer,
         romStyle,
         showSyllableRomanization,
+        furiganaEnabled,
     ) {
         if (showSyllableRomanization) {
             buildRomanizedWordClusters(
@@ -766,10 +773,30 @@ internal fun buildRomanizedWordClusters(
     val rWords = romanizedWords.filter { !it.isBackground }
     if (rWords.any { isRtlText(it.text) || isJoiningScript(it.text) }) return emptyList()
 
+    val preferFurigana = Settings.shared.lyricsFuriganaEnabled && containsJapaneseKanji(mainText)
     val sylRomanTexts: List<String> =
         alignedSyllables.mapIndexed { i, syl ->
             val rw = rWords.getOrNull(i)
-            if (rw != null) romanizedSyllableText(rw, syl.syllable.hasTrailingSpace) else ""
+            val raw = if (rw != null) romanizedSyllableText(rw, syl.syllable.hasTrailingSpace) else ""
+            if (preferFurigana && raw.isNotBlank()) {
+                val origSlice =
+                    mainText.substring(
+                        syl.startOffset.coerceIn(0, mainText.length),
+                        syl.endOffset.coerceIn(0, mainText.length),
+                    )
+                if (containsJapaneseKanji(origSlice)) {
+                    val furigana = RubyLyricsAnnotator.furiganaForWord(origSlice, raw)
+                    when {
+                        furigana == null -> ""
+                        raw.endsWith(' ') -> "$furigana "
+                        else -> furigana
+                    }
+                } else {
+                    ""
+                }
+            } else {
+                raw
+            }
         }
 
     val assembledRoman = sylRomanTexts.joinToString("")

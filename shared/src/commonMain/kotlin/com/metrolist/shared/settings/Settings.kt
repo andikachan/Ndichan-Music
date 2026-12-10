@@ -77,7 +77,16 @@ import com.metrolist.shared.constants.DelegatedSessionIdKey
 import com.metrolist.shared.constants.DeletedPlaylistIdsJsonKey
 import com.metrolist.shared.constants.DensityScaleKey
 import com.metrolist.shared.constants.DesktopRenderBackendKey
+import com.metrolist.shared.constants.DesktopFloatingLyricsClickThroughKey
+import com.metrolist.shared.constants.DesktopFloatingLyricsEnabledKey
+import com.metrolist.shared.constants.DesktopFloatingLyricsPositionKey
 import com.metrolist.shared.constants.DesktopStoppedDownloadIdsJsonKey
+import com.metrolist.shared.constants.AndroidFloatingLyricsEnabledKey
+import com.metrolist.shared.constants.AndroidFloatingLyricsYKey
+import com.metrolist.shared.constants.FloatingLyricsFontSizeKey
+import com.metrolist.shared.constants.FloatingLyricsOpacityKey
+import com.metrolist.shared.constants.LyricsFuriganaEnabledKey
+import com.metrolist.shared.constants.LyricsRubyAnnotationsEnabledKey
 import com.metrolist.shared.constants.DesktopWindowPlacementKey
 import com.metrolist.shared.constants.DesktopWindowPositionKey
 import com.metrolist.shared.constants.DeviceConnectDefaultDeviceIdKey
@@ -639,6 +648,8 @@ class Settings(
     val isLyricsRomanizationActive: Boolean
         get() = lyricsRomanizationEnabled
     var lyricsSyllableRomanizationEnabled by preference(true)
+    var lyricsRubyAnnotationsEnabled by preference(LyricsRubyAnnotationsEnabledKey, false)
+    var lyricsFuriganaEnabled by preference(LyricsFuriganaEnabledKey, false)
     var lyricsRomanizeCyrillicByLine by preference(false)
     var lyricsRomanizeLanguages by preference(
         "Japanese:true,Korean:true,Chinese:true,Arabic:true,Hindi:true,Punjabi:true,Thai:true,Russian:true,Ukrainian:true,Serbian:true,Bulgarian:true,Belarusian:true,Kyrgyz:true,Macedonian:true",
@@ -647,6 +658,13 @@ class Settings(
     var respectAgentPositioning by preference(true)
 
     var lyricsHideStatusBarInFullscreen by preference(false)
+    var desktopFloatingLyricsEnabled by preference(DesktopFloatingLyricsEnabledKey, false)
+    var desktopFloatingLyricsClickThrough by preference(DesktopFloatingLyricsClickThroughKey, false)
+    var desktopFloatingLyricsPosition by preference(DesktopFloatingLyricsPositionKey, "")
+    var androidFloatingLyricsEnabled by preference(AndroidFloatingLyricsEnabledKey, false)
+    var androidFloatingLyricsY by preference(AndroidFloatingLyricsYKey, 160)
+    var floatingLyricsFontSize by preference(FloatingLyricsFontSizeKey, 20f)
+    var floatingLyricsOpacity by preference(FloatingLyricsOpacityKey, 0.85f)
 
     var pauseListenHistory by preference(false)
     var pauseSearchHistory by preference(false)
